@@ -1,0 +1,514 @@
+const STORE_CONFIG = {
+  name: 'Вкусы Каспия',
+  logoUrl: '/logo.png',
+  city: 'г. Кизляр',
+  address: 'ул. Победы, 56/2',
+  hours: 'Ежедневно 09:00–23:00',
+  phoneDisplay: '+7 (989) 885-10-80',
+  phoneTel: '+79898851080',
+  whatsappPhone: '79898851080',
+  instagramUrl: 'https://www.instagram.com/vkusy_kaspiya/',
+  instagramHandle: '@vkusy_kaspiya',
+};
+
+const products = [
+  {
+    id: 'ready-set',
+    category: 'sets',
+    name: 'Готовый сет',
+    image: 'https://images.pexels.com/photos/5605711/pexels-photo-5605711.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+    badge: 'Хит',
+    inStock: true,
+    unitType: 'set',
+    price: 800,
+    step: 1,
+    minQty: 1,
+    unitLabel: 'сет',
+    isDemo: false,
+  },
+  {
+    id: 'smoked-balyk',
+    category: 'smoked',
+    name: 'Балык холодного копчения',
+    image: 'https://images.pexels.com/photos/31043029/pexels-photo-31043029.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+    badge: 'Пример',
+    inStock: true,
+    unitType: 'weight',
+    price: 1800,
+    step: 200,
+    minQty: 200,
+    unitLabel: 'кг',
+    isDemo: true,
+  },
+  {
+    id: 'salted-slices',
+    category: 'fresh',
+    name: 'Нарезка слабосолёная',
+    image: 'https://images.pexels.com/photos/36734954/pexels-photo-36734954.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+    badge: 'Пример',
+    inStock: true,
+    unitType: 'weight',
+    price: 1600,
+    step: 300,
+    minQty: 300,
+    unitLabel: 'кг',
+    isDemo: true,
+  },
+  {
+    id: 'fresh-fish',
+    category: 'fresh',
+    name: 'Свежая рыба',
+    image: 'https://images.pexels.com/photos/20121107/pexels-photo-20121107.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+    badge: 'Пример',
+    inStock: false,
+    unitType: 'weight',
+    price: 900,
+    step: 500,
+    minQty: 500,
+    unitLabel: 'кг',
+    isDemo: true,
+  },
+  {
+    id: 'dried-fish',
+    category: 'dried',
+    name: 'Вяленая рыба',
+    image: 'https://images.pexels.com/photos/30688209/pexels-photo-30688209.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+    badge: 'Пример',
+    inStock: true,
+    unitType: 'weight',
+    price: 1400,
+    step: 500,
+    minQty: 500,
+    unitLabel: 'кг',
+    isDemo: true,
+  },
+  {
+    id: 'hot-smoked-mackerel',
+    category: 'smoked',
+    name: 'Скумбрия горячего копчения',
+    image: 'https://images.pexels.com/photos/20121102/pexels-photo-20121102.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+    badge: 'Пример',
+    inStock: true,
+    unitType: 'piece',
+    price: 450,
+    step: 1,
+    minQty: 1,
+    unitLabel: 'шт',
+    isDemo: true,
+  },
+  {
+    id: 'shrimp-pack',
+    category: 'fresh',
+    name: 'Креветки в упаковке',
+    image: 'https://images.pexels.com/photos/5604826/pexels-photo-5604826.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+    badge: 'Пример',
+    inStock: true,
+    unitType: 'piece',
+    price: 780,
+    step: 1,
+    minQty: 1,
+    unitLabel: 'шт',
+    isDemo: true,
+  },
+  {
+    id: 'caviar-jar',
+    category: 'sets',
+    name: 'Икра в баночке',
+    image: 'https://images.pexels.com/photos/8599604/pexels-photo-8599604.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+    badge: 'Пример',
+    inStock: true,
+    unitType: 'piece',
+    price: 1200,
+    step: 1,
+    minQty: 1,
+    unitLabel: 'шт',
+    isDemo: true,
+  },
+];
+
+const categories = [
+  { id: 'all', label: 'Все', icon: 'concierge-bell' },
+  { id: 'sets', label: 'Сеты', icon: 'fish' },
+  { id: 'smoked', label: 'Копчёное', icon: 'snowflake' },
+  { id: 'dried', label: 'Вяленое', icon: 'fish' },
+  { id: 'fresh', label: 'Свежая рыба', icon: 'waves' },
+];
+
+// State
+let category = 'all';
+let tab = 'home';
+let cart = [];
+let cartOpen = false;
+let favorites = [];
+let name = '';
+let phone = '';
+let address = '';
+let delivery = false;
+let comment = '';
+
+// Utility functions
+const money = (value) => `${new Intl.NumberFormat('ru-RU').format(value)} ₽`;
+const weight = (grams) => grams < 1000 ? `${grams} г` : `${(grams / 1000).toLocaleString('ru-RU')} кг`;
+const quantityText = (type, quantity) => type === 'weight' ? weight(quantity) : `${quantity} ${type === 'set' ? 'сет' : 'шт'}`;
+const lineTotal = (line) => line.unitType === 'weight' ? Math.round(line.price * line.quantity / 1000) : line.price * line.quantity;
+
+const getStoredCart = () => {
+  try {
+    const value = JSON.parse(localStorage.getItem('vkusy-kaspiya-cart') || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveCart = () => {
+  localStorage.setItem('vkusy-kaspiya-cart', JSON.stringify(cart));
+  updateCartUI();
+};
+
+const getVisibleProducts = () => {
+  const byCategory = category === 'all' ? products : products.filter((item) => item.category === category);
+  return tab === 'favorites' ? byCategory.filter((item) => favorites.includes(item.id)) : byCategory;
+};
+
+const getTotal = () => cart.reduce((sum, line) => sum + lineTotal(line), 0);
+const getCount = () => cart.reduce((sum, line) => sum + (line.unitType === 'weight' ? 1 : line.quantity), 0);
+
+const addProduct = (product) => {
+  const existing = cart.find((line) => line.productId === product.id);
+  if (existing) {
+    cart = cart.map((line) => line.id === existing.id ? { ...line, quantity: line.quantity + product.step } : line);
+  } else {
+    cart = [...cart, {
+      id: `product-${product.id}`,
+      productId: product.id,
+      name: product.name,
+      unitType: product.unitType,
+      step: product.step,
+      quantity: product.minQty,
+      price: product.price,
+    }];
+  }
+  saveCart();
+};
+
+const changeQuantity = (id, delta) => {
+  cart = cart.flatMap((line) => {
+    if (line.id !== id) return [line];
+    const product = products.find((item) => item.id === line.productId);
+    const minimum = line.unitType === 'weight' ? product?.minQty ?? line.step : 1;
+    const next = line.quantity + delta;
+    return next < minimum ? [] : [{ ...line, quantity: next }];
+  });
+  saveCart();
+};
+
+const removeLine = (id) => {
+  cart = cart.filter((item) => item.id !== id);
+  saveCart();
+};
+
+const toggleFavorite = (id) => {
+  favorites = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
+  renderProducts();
+};
+
+const submitOrder = (event) => {
+  event.preventDefault();
+  if (!name.trim() || !phone.trim() || !cart.length) return;
+  const lines = cart.map((line) => `• ${line.name} — ${quantityText(line.unitType, line.quantity)} · ${money(lineTotal(line))}`).join('\n');
+  const text = [
+    `Здравствуйте! Хочу оформить заказ в «${STORE_CONFIG.name}».`, '', lines, '',
+    `Итого: ${money(getTotal())}`,
+    `Получение: ${delivery ? `доставка, ${address.trim() || 'адрес уточнить'}` : `самовывоз, ${STORE_CONFIG.address}`}`,
+    `Имя: ${name.trim()}`,
+    `Телефон: ${phone.trim()}`,
+    comment.trim() ? `Комментарий: ${comment.trim()}` : '',
+    '', 'Точный вес и сумму подтвердим при сборке.',
+  ].filter(Boolean).join('\n');
+  window.open(`https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+};
+
+// Icon SVG strings
+const icons = {
+  'concierge-bell': `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M15 12V7a3 3 0 0 0-6 0v5"/></svg>`,
+  'fish': `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16s9-15 20-4C11 19 2 16 2 16"/><path d="M2 12h20"/><path d="M2 8s9 15 20 4C11 3 2 8 2 8"/></svg>`,
+  'snowflake': `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>`,
+  'waves': `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`,
+  'home': `<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+  'layout-grid': `<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>`,
+  'heart': `<svg xmlns="http://www.w3.org/2000/svg" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
+  'user-round': `<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20a6 6 0 0 0-12 0"/><circle cx="12" cy="10" r="4"/><circle cx="12" cy="10" r="10"/></svg>`,
+  'shopping-cart': `<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.58a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>`,
+  'plus': `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`,
+  'minus': `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>`,
+  'x': `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+  'message-circle': `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.9 20.9 4.1-1.5a9 9 0 1 0-4-4l-1.5 4.1a2 2 0 0 0 1.4 1.4Z"/></svg>`,
+  'map-pin': `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+  'clock3': `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+};
+
+// Render functions
+const renderCategories = () => {
+  const container = document.querySelector('.reference-categories');
+  if (!container) return;
+  container.innerHTML = categories.map((item) => `
+    <button type="button" data-category="${item.id}" class="${category === item.id ? 'selected' : ''}">
+      ${icons[item.icon]}
+      <span>${item.label}</span>
+    </button>
+  `).join('');
+  
+  container.querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      category = btn.dataset.category;
+      tab = tab === 'favorites' ? 'favorites' : 'catalog';
+      renderCategories();
+      renderProducts();
+      updateHeading();
+    });
+  });
+};
+
+const renderProducts = () => {
+  const container = document.querySelector('.reference-grid');
+  if (!container) return;
+  const visible = getVisibleProducts();
+  
+  if (visible.length === 0) {
+    container.innerHTML = `
+      <div class="reference-empty">
+        ${icons.heart}
+        <p>Пока ничего не добавлено</p>
+        <button type="button" onclick="openCatalog()">Открыть каталог</button>
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = visible.map((product) => {
+    const line = cart.find((item) => item.productId === product.id);
+    const qty = line?.quantity ?? 0;
+    const liked = favorites.includes(product.id);
+    const badge = product.id === 'ready-set' || product.id === 'smoked-balyk' ? 'Хит' : product.id === 'fresh-fish' ? 'Свежая' : '';
+    const badgeIcon = badge === 'Свежая' ? icons.waves : icons.snowflake;
+    
+    return `
+      <article class="reference-product" data-id="${product.id}">
+        <div class="reference-photo">
+          <img src="${product.image}" alt="${product.name}" loading="lazy">
+          ${badge ? `<span class="product-badge ${badge === 'Свежая' ? 'fresh' : ''}">${badgeIcon} ${badge}</span>` : ''}
+          <button type="button" class="favorite-button ${liked ? 'liked' : ''}" data-id="${product.id}">
+            ${liked ? `<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>` : icons.heart}
+          </button>
+        </div>
+        <div class="reference-product-body">
+          <h2>${product.name}</h2>
+          <p class="reference-price">${money(product.price)} <span>/ ${product.unitType === 'weight' ? 'кг' : product.unitLabel}</span></p>
+          ${qty > 0 && line ? `
+            <div class="reference-quantity" data-id="${line.id}">
+              <button type="button" data-action="decrease" data-step="${product.step}">${icons.minus}</button>
+              <span>${quantityText(product.unitType, qty)}</span>
+              <button type="button" data-action="increase" data-step="${product.step}">${icons.plus}</button>
+            </div>
+          ` : `
+            <button type="button" class="reference-add" ${!product.inStock ? 'disabled' : ''} data-id="${product.id}">
+              ${icons.plus} ${product.inStock ? 'Добавить' : 'Нет в наличии'}
+            </button>
+          `}
+        </div>
+      </article>
+    `;
+  }).join('');
+  
+  // Add event listeners
+  container.querySelectorAll('.favorite-button').forEach((btn) => {
+    btn.addEventListener('click', () => toggleFavorite(btn.dataset.id));
+  });
+  
+  container.querySelectorAll('.reference-add').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const product = products.find((p) => p.id === btn.dataset.id);
+      if (product) addProduct(product);
+    });
+  });
+  
+  container.querySelectorAll('.reference-quantity').forEach((qtyDiv) => {
+    const lineId = qtyDiv.dataset.id;
+    qtyDiv.querySelector('[data-action="decrease"]').addEventListener('click', () => changeQuantity(lineId, -parseInt(qtyDiv.dataset.step)));
+    qtyDiv.querySelector('[data-action="increase"]').addEventListener('click', () => changeQuantity(lineId, parseInt(qtyDiv.dataset.step)));
+  });
+};
+
+const updateHeading = () => {
+  const heading = document.querySelector('.reference-heading h1');
+  const count = document.querySelector('.reference-heading > span');
+  if (!heading) return;
+  
+  const visible = getVisibleProducts();
+  if (tab === 'favorites') {
+    heading.textContent = 'Избранное';
+  } else if (tab === 'profile') {
+    heading.textContent = 'Профиль';
+  } else if (category === 'all') {
+    heading.textContent = 'Все товары';
+  } else {
+    heading.textContent = categories.find((item) => item.id === category)?.label ?? 'Все товары';
+  }
+  
+  if (count) count.innerHTML = `${visible.length} позиций <span class="chevron-right">›</span>`;
+};
+
+const updateCartUI = () => {
+  const cartBtn = document.querySelector('.reference-cart-button span');
+  if (cartBtn) {
+    const count = getCount();
+    cartBtn.textContent = count;
+    cartBtn.style.display = count > 0 ? 'grid' : 'none';
+  }
+  renderCart();
+};
+
+const renderCart = () => {
+  const cartLines = document.querySelector('.cart-lines');
+  const cartTotal = document.querySelector('.cart-total strong');
+  const emptyCart = document.querySelector('.empty-cart');
+  const orderForm = document.querySelector('.order-form');
+  
+  if (!cartLines) return;
+  
+  if (cart.length === 0) {
+    cartLines.innerHTML = '';
+    if (emptyCart) emptyCart.style.display = 'block';
+    if (orderForm) orderForm.style.display = 'none';
+    if (cartTotal) cartTotal.textContent = money(0);
+    return;
+  }
+  
+  if (emptyCart) emptyCart.style.display = 'none';
+  if (orderForm) orderForm.style.display = 'grid';
+  
+  cartLines.innerHTML = cart.map((line) => `
+    <div class="cart-line" data-id="${line.id}">
+      <div class="cart-line-top">
+        <h3>${line.name}</h3>
+        <button type="button" data-action="remove">${icons.x}</button>
+      </div>
+      <div class="cart-line-bottom">
+        <div class="qty-control small" data-id="${line.id}" data-step="${line.step}">
+          <button type="button" data-action="decrease">${icons.minus}</button>
+          <span>${quantityText(line.unitType, line.quantity)}</span>
+          <button type="button" data-action="increase">${icons.plus}</button>
+        </div>
+        <strong>${money(lineTotal(line))}</strong>
+      </div>
+    </div>
+  `).join('');
+  
+  if (cartTotal) cartTotal.textContent = money(getTotal());
+  
+  // Add event listeners
+  cartLines.querySelectorAll('[data-action="remove"]').forEach((btn) => {
+    btn.closest('.cart-line').querySelector('[data-action="remove"]').addEventListener('click', () => {
+      removeLine(btn.closest('.cart-line').dataset.id);
+    });
+  });
+  
+  cartLines.querySelectorAll('.qty-control.small').forEach((qtyDiv) => {
+    const lineId = qtyDiv.dataset.id;
+    qtyDiv.querySelector('[data-action="decrease"]').addEventListener('click', () => changeQuantity(lineId, -parseInt(qtyDiv.dataset.step)));
+    qtyDiv.querySelector('[data-action="increase"]').addEventListener('click', () => changeQuantity(lineId, parseInt(qtyDiv.dataset.step)));
+  });
+};
+
+const updateBottomNav = () => {
+  const buttons = document.querySelectorAll('.reference-bottom-nav button');
+  buttons.forEach((btn) => {
+    btn.classList.remove('active');
+    const btnTab = btn.querySelector('span')?.textContent.toLowerCase();
+    if (btnTab === 'главная' && tab === 'home') btn.classList.add('active');
+    if (btnTab === 'каталог' && tab === 'catalog') btn.classList.add('active');
+    if (btnTab === 'избранное' && tab === 'favorites') btn.classList.add('active');
+    if (btnTab === 'профиль' && tab === 'profile') btn.classList.add('active');
+  });
+};
+
+const openCatalog = () => {
+  tab = 'catalog';
+  category = 'all';
+  renderCategories();
+  renderProducts();
+  updateHeading();
+  updateBottomNav();
+  setTimeout(() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+};
+
+const setTab = (newTab) => {
+  tab = newTab;
+  if (newTab === 'home') category = 'all';
+  renderCategories();
+  renderProducts();
+  updateHeading();
+  updateBottomNav();
+  
+  // Toggle sections
+  document.querySelector('.fish-hero')?.classList.toggle('hidden', tab !== 'home');
+  document.querySelector('.reference-categories')?.classList.toggle('hidden', tab === 'profile');
+  document.querySelector('.reference-main')?.classList.toggle('hidden', tab === 'profile');
+  document.querySelector('.reference-profile')?.classList.toggle('hidden', tab !== 'profile');
+};
+
+const toggleCart = (open) => {
+  cartOpen = open;
+  document.body.style.overflow = open ? 'hidden' : '';
+  document.querySelector('.cart-overlay')?.classList.toggle('hidden', !open);
+};
+
+// Initialize
+const init = () => {
+  cart = getStoredCart();
+  
+  // Render initial state
+  renderCategories();
+  renderProducts();
+  updateHeading();
+  updateCartUI();
+  updateBottomNav();
+  
+  // Event listeners
+  document.querySelector('.reference-cart-button')?.addEventListener('click', () => toggleCart(true));
+  document.querySelector('.cart-overlay')?.addEventListener('mousedown', (e) => {
+    if (e.target === e.currentTarget) toggleCart(false);
+  });
+  document.querySelector('.cart-head button')?.addEventListener('click', () => toggleCart(false));
+  
+  document.querySelectorAll('.reference-bottom-nav button').forEach((btn, index) => {
+    btn.addEventListener('click', () => {
+      const tabs = ['home', 'catalog', 'favorites', 'profile'];
+      setTab(tabs[index]);
+    });
+  });
+  
+  // Form listeners
+  document.querySelector('.order-form')?.addEventListener('submit', submitOrder);
+  
+  document.querySelectorAll('.delivery-options button').forEach((btn, index) => {
+    btn.addEventListener('click', () => {
+      delivery = index === 1;
+      document.querySelectorAll('.delivery-options button').forEach((b) => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.querySelector('.order-form label:nth-child(4)')?.classList.toggle('hidden', !delivery);
+    });
+  });
+  
+  // Input listeners
+  document.querySelector('.order-form input:nth-child(1)')?.addEventListener('input', (e) => name = e.target.value);
+  document.querySelector('.order-form input:nth-child(2)')?.addEventListener('input', (e) => phone = e.target.value);
+  document.querySelector('.order-form input:nth-child(4)')?.addEventListener('input', (e) => address = e.target.value);
+  document.querySelector('.order-form textarea')?.addEventListener('input', (e) => comment = e.target.value);
+  
+  // Hide profile section initially
+  document.querySelector('.reference-profile')?.classList.add('hidden');
+};
+
+document.addEventListener('DOMContentLoaded', init);
