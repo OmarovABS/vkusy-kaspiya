@@ -5,11 +5,9 @@
 @tailwind utilities;
 
 :root {
-  color: #111c24;
-  background: #f3efe7;
-  font-family: 'Manrope', sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  color: #172C49;
+  background: #F4F6FA;
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
 }
 
 * {
@@ -23,7 +21,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: #f3efe7;
+  background: #F4F6FA;
 }
 
 button,
@@ -40,7 +38,7 @@ a {
 
 ::selection {
   color: #ffffff;
-  background: #c25922;
+  background: #203E65;
 }
 
 .simple-app { min-height: 100vh; background: #f7f5f0; }

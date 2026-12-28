@@ -130,10 +130,9 @@ export default function SimpleMenu() {
       </header>
 
       {tab === 'home' && (
-        <section className="fish-hero" aria-label="Наша продукция">
-          <img src={products.find((item) => item.id === 'smoked-balyk')?.image} alt="Рыбные деликатесы" />
+        <section className="fish-hero" aria-label="Каспийский рассвет">
+          <img src="/kaspijsky-rassvet.png" alt="Каспийский рассвет — Вкусы Каспия" />
           <div className="hero-shade" />
-          <div className="hero-dots"><span className="selected" /><span /><span /></div>
         </section>
       )}
 

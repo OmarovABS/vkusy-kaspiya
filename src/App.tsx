@@ -296,6 +296,14 @@ function App() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#f3efe7] text-[#111c24]">
+      <section aria-label="Верхняя плашка" className="w-full overflow-hidden bg-white">
+        <img
+          src="/photo_5301147120230409143_y.jpg"
+          alt="Вкусы Каспия"
+          className="h-[180px] w-full object-cover sm:h-[220px] md:h-[280px]"
+        />
+      </section>
+
       <header className="relative bg-[#0e1f29] text-white">
         <div className="pattern-lines absolute inset-0 opacity-60" />
         <div className="relative mx-auto flex min-h-[330px] max-w-[1320px] flex-col px-4 pb-8 pt-4 sm:px-6 md:min-h-[390px] md:px-10 md:pb-12 md:pt-6">
